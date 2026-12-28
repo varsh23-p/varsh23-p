@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://varshptl23-portfolio.vercel.app/"><img src="assets/btn-portfolio-top.svg" height="28" alt="Visit my portfolio" /></a>
-  <img src="https://hits.sh/github.com/varsh23-p.svg?style=for-the-badge&label=PROFILE%20VIEWS&color=b99ae8&extraCount=0" alt="Profile views counter" />
+  <img src="https://hits.sh/github.com/varsh23-p.svg?style=for-the-badge&label=PROFILE%20VIEWS&color=b99ae8&extraCount=1000" alt="Profile views counter" />
 </p>
 
 <p align="center">

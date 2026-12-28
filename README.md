@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://varshptl23-portfolio.vercel.app/"><img src="assets/btn-portfolio-top.svg" height="28" alt="Visit my portfolio" /></a>
-  <img src="https://komarev.com/ghpvc/?username=varsh23-p\\\&color=B99AE8\\\&style=for-the-badge\\\&label=PROFILE+VIEWS" alt="Profile views counter" />
+  <img src="https://komarev.com/ghpvc/?username=varsh23-p\&color=B99AE8\&style=for-the-badge\&label=PROFILE+VIEWS" alt="Profile views counter" />
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 <p align="center">
   <a href="https://knowmitra.onrender.com"><img src="assets/btn-demo.svg" width="230" alt="KnowMitra live demo" /></a>
-  <a href="https://app.powerbi.com/groups/me/reports/fffb15e2-33e9-42fe-9592-67dd17f2c1f7?ctid=d1f14348-f1b5-4a09-ac99-7ebf213cbc81\\\&amp;pbi\\\_source=linkShare"><img src="assets/btn-powerbi.svg" width="230" alt="Accident dashboard in Power BI (sign-in required)" /></a>
+  <a href="https://app.powerbi.com/groups/me/reports/fffb15e2-33e9-42fe-9592-67dd17f2c1f7?ctid=d1f14348-f1b5-4a09-ac99-7ebf213cbc81\\\\\\\\\\\\\\\&amp;pbi\\\\\\\\\\\\\\\_source=linkShare"><img src="assets/btn-powerbi.svg" width="230" alt="Accident dashboard in Power BI (sign-in required)" /></a>
   <a href="https://github.com/varsh23-p?tab=repositories"><img src="assets/btn-repos.svg" width="230" alt="All repositories" /></a>
 </p>
 

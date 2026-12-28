@@ -180,19 +180,67 @@ def render(user, repos):
     body += f'<polyline class="draw" pathLength="1" points="{line}" fill="none" stroke="{DEEP}" stroke-width="2.5" stroke-linejoin="round"/>'
     body += "".join(animated(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" fill="#F0A9C9"/>', "dot", i * 0.08) for i, (x, y) in enumerate(points))
     body += text(50, 230, last[0][0], 12) + text(830, 230, last[-1][0], 12, TEXT, 400, "end")
+    route = "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in points)
+    body += ("<style>.ride{opacity:0;offset-rotate:0deg;animation:ride 9s linear infinite}"
+             "@keyframes ride{0%{opacity:1;offset-distance:0%}95%{opacity:1;offset-distance:100%}100%{opacity:0;offset-distance:100%}}"
+             "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
+    body += f'<g class="ride" style="offset-path:path(\'{route}\')">{heart(22, "#E0569A")}</g>'
     save("activity", 880, 260, "Contribution activity for the last 31 days", body)
 
-    top = max([c for _, c in days] + [1])
-    body = text(30, 38, "Contribution Calendar", 20, DEEP, 800)
-    for col, week in enumerate(weeks[-53:]):
+    heart_calendar(weeks[-53:], max([c for _, c in days] + [1]), calendar["totalContributions"],
+                   sum(1 for _, c in days if c))
+
+
+def heart(size, fill):
+    """A heart centred on 0,0 that is roughly `size` pixels wide."""
+    return (f'<path transform="scale({size / 20:.3f})" fill="{fill}" d="M0 8C-6 3-10 0-10-4.500'
+            f'C-10-8-7.500-9.500-5-9.500C-2.500-9.500-.800-8 0-6C.800-8 2.500-9.500 5-9.500'
+            f'C7.500-9.500 10-8 10-4.500C10 0 6 3 0 8Z"/>')
+
+
+def heart_calendar(weeks, top, total, active):
+    """The calendar, with a heart that glides across and turns coding days into hearts."""
+    loop, travel = 14.0, 11.0          # seconds per cycle, and seconds spent crossing
+    start, end = 14, 866               # heart's first and last x position
+    css = (
+        "<style>"
+        f".fly{{opacity:0;animation:fly {loop}s linear infinite}}"
+        ".bob{animation:bob 1.1s ease-in-out infinite alternate}"
+        ".beat{animation:beat .55s ease-in-out infinite alternate}"
+        f".love{{opacity:0;animation:love {loop}s ease-out infinite;transform-box:fill-box;transform-origin:center}}"
+        f"@keyframes fly{{0%{{opacity:1;transform:translateX({start}px)}}"
+        f"{travel / loop:.1%}{{opacity:1;transform:translateX({end}px)}}"
+        f"{travel / loop + 0.02:.1%},100%{{opacity:0;transform:translateX({end}px)}}}}"
+        "@keyframes bob{from{transform:translateY(80px)}to{transform:translateY(152px)}}"
+        "@keyframes beat{to{transform:scale(1.18)}}"
+        "@keyframes love{0%{opacity:0;transform:scale(.3)}3%{opacity:1;transform:scale(1.7)}"
+        "7%,55%{opacity:1;transform:scale(1)}65%,100%{opacity:0;transform:scale(1)}}"
+        "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
+        "</style>"
+    )
+    body = css + text(30, 38, "Contribution Calendar", 20, DEEP, 800)
+    body += text(850, 38, "my heart collects every coding day", 14, DEEP, 400, "end")
+    hearts = ""
+    for col, week in enumerate(weeks):
         for day in week:
             row = dt.date.fromisoformat(day["date"]).isoweekday() % 7
             count = day["contributionCount"]
             level = 0 if not count else min(4, 1 + int(count / top * 3.999))
-            body += animated(rect(30 + col * 15.5, 56 + row * 15.5, 12.5, 12.5, SHADES[level], 3), "cell", col * 0.06 + row * 0.03)
-    body += text(30, 180, f"{calendar['totalContributions']} contributions in the last 12 months", 12, DEEP)
-    body += text(850, 180, "darker = more", 12, DEEP, 400, "end")
-    save("calendar", 880, 190, "GitHub contribution calendar", body)
+            x, y = 30 + col * 15.5, 62 + row * 15.5
+            body += rect(x, y, 12.5, 12.5, SHADES[level], 3)
+            if count:
+                arrive = travel * (x + 6 - start) / (end - start)
+                hearts += (f'<g transform="translate({x + 6.25} {y + 6.25})">'
+                           f'<g class="love" style="animation-delay:{arrive:.2f}s">'
+                           f'{rect(-7, -7, 14, 14, BG, 3)}{heart(14, "#E66FA8")}</g></g>')
+    body += hearts
+    # One large heart and three small ones following it.
+    for lag, size, colour in [(0.75, 8, "#F6C3DC"), (0.5, 11, "#F0A9C9"), (0.25, 14, "#EA8CBB"), (0, 26, "#E0569A")]:
+        body += (f'<g class="fly" style="animation-delay:{lag}s"><g class="bob" style="animation-delay:{lag}s">'
+                 f'<g class="beat">{heart(size, colour)}</g></g></g>')
+    body += text(30, 194, f"{total} contributions · {active} active days · last 12 months", 13, DEEP)
+    body += text(850, 194, "darker = more", 13, DEEP, 400, "end")
+    save("calendar", 880, 210, "GitHub contribution calendar with a travelling heart", body)
 
 
 if __name__ == "__main__":

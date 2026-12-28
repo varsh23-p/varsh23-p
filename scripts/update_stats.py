@@ -1,0 +1,180 @@
+"""Draws the lavender statistic cards from live GitHub data (standard library only).
+
+Run by .github/workflows/update-stats.yml. If GitHub cannot be reached, the
+script stops with an error and the cards from the last good run stay in place.
+"""
+import datetime as dt
+import json
+import os
+import pathlib
+import urllib.request
+from xml.sax.saxutils import escape
+
+USER = os.environ.get("PROFILE_USER", "varsh23-p")
+OUT = pathlib.Path(__file__).resolve().parent.parent / "assets" / "stats"
+FONT = "'Times New Roman', Times, serif"
+TEXT, DEEP, LAV, LIGHT, BG = "#30204F", "#6841A5", "#B99AE8", "#E9DDFC", "#FBF8FF"
+SHADES = ["#EEE7FA", "#D9C8F5", "#B99AE8", "#9269CF", "#6841A5"]
+BARS = ["#6841A5", "#B99AE8", "#F0A9C9", "#8FCDB0", "#A9CBF2"]
+
+MOTION = ("<style>.draw{stroke-dasharray:1;animation:draw 2.5s ease-out both}"
+          ".grow{animation:grow 1.6s ease-out both;transform-box:fill-box;transform-origin:left}"
+          "@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}"
+          "@keyframes grow{from{transform:scaleX(0)}}"
+          "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
+
+QUERY = """
+query($login: String!, $cursor: String) {
+  user(login: $login) {
+    followers { totalCount }
+    pullRequests { totalCount }
+    issues { totalCount }
+    contributionsCollection {
+      totalCommitContributions
+      contributionCalendar {
+        totalContributions
+        weeks { contributionDays { date contributionCount } }
+      }
+    }
+    repositories(first: 100, after: $cursor, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC) {
+      totalCount
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        stargazerCount
+        languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
+          edges { size node { name } }
+        }
+      }
+    }
+  }
+}
+"""
+
+
+def fetch():
+    token = os.environ["GITHUB_TOKEN"]
+    cursor, user, repos = None, None, []
+    while True:
+        body = json.dumps({"query": QUERY, "variables": {"login": USER, "cursor": cursor}}).encode()
+        request = urllib.request.Request(
+            "https://api.github.com/graphql", data=body,
+            headers={"Authorization": f"bearer {token}", "User-Agent": USER},
+        )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            payload = json.load(response)
+        if payload.get("errors") or not payload.get("data", {}).get("user"):
+            raise SystemExit(f"GitHub API error: {payload.get('errors')}")
+        user = payload["data"]["user"]
+        repos += user["repositories"]["nodes"]
+        page = user["repositories"]["pageInfo"]
+        if not page["hasNextPage"]:
+            return user, repos
+        cursor = page["endCursor"]
+
+
+def text(x, y, value, size=15, fill=TEXT, weight=400, anchor="start"):
+    return (f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" '
+            f'fill="{fill}" text-anchor="{anchor}">{escape(str(value))}</text>')
+
+
+def rect(x, y, w, h, fill, r=8):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}"/>'
+
+
+def save(name, w, h, title, body):
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+           f'role="img" aria-label="{escape(title)}" font-family="{escape(FONT)}"><title>{escape(title)}</title>'
+           f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="24" fill="{BG}" stroke="#DCCDF6" stroke-width="1.5"/>'
+           f'{MOTION}{body}</svg>\n')
+    (OUT / f"{name}.svg").write_text(svg, encoding="utf-8")
+
+
+def streaks(days):
+    longest = run = 0
+    for _, count in days:
+        run = run + 1 if count else 0
+        longest = max(longest, run)
+    # A day with nothing yet does not break the current streak until it is over.
+    recent = days[:-1] if days and days[-1][1] == 0 else days
+    current = 0
+    for _, count in reversed(recent):
+        if not count:
+            break
+        current += 1
+    return current, longest
+
+
+def render(user, repos):
+    OUT.mkdir(parents=True, exist_ok=True)
+    collection = user["contributionsCollection"]
+    calendar = collection["contributionCalendar"]
+    weeks = [w["contributionDays"] for w in calendar["weeks"]]
+    days = [(d["date"], d["contributionCount"]) for w in weeks for d in w]
+    updated = dt.date.today().strftime("%d %b %Y")
+
+    body = text(24, 40, "GitHub Statistics", 20, DEEP, 800)
+    rows = [
+        ("Public repositories", user["repositories"]["totalCount"]),
+        ("Stars earned", sum(r["stargazerCount"] for r in repos)),
+        ("Commits (last 12 months)", collection["totalCommitContributions"]),
+        ("Pull requests", user["pullRequests"]["totalCount"]),
+        ("Issues", user["issues"]["totalCount"]),
+        ("Followers", user["followers"]["totalCount"]),
+    ]
+    for i, (label, value) in enumerate(rows):
+        y = 74 + i * 26
+        body += text(24, y, label) + text(396, y, value, 15, DEEP, 700, "end")
+    save("overview", 420, 230, "GitHub statistics", body)
+
+    sizes = {}
+    for repo in repos:
+        for edge in repo["languages"]["edges"]:
+            name = edge["node"]["name"]
+            sizes[name] = sizes.get(name, 0) + edge["size"]
+    total = sum(sizes.values())
+    body = text(24, 40, "Top Languages", 20, DEEP, 800)
+    for i, (name, size) in enumerate(sorted(sizes.items(), key=lambda p: -p[1])[:5]):
+        y, share = 68 + i * 32, size / total
+        body += text(24, y, name, 14) + text(396, y, f"{share:.1%}", 13, DEEP, 700, "end")
+        body += rect(24, y + 6, 372, 8, LIGHT, 4) + rect(24, y + 6, max(8, round(372 * share)), 8, BARS[i], 4).replace("<rect", '<rect class="grow"')
+    if not total:
+        body += text(24, 80, "No public code yet")
+    save("languages", 420, 230, "Top languages by code size", body)
+
+    current, longest = streaks(days)
+    body = ""
+    for x, value, label in [(150, calendar["totalContributions"], "Contributions"),
+                            (440, current, "Current streak (days)"),
+                            (730, longest, "Longest streak (days)")]:
+        body += text(x, 76, value, 40, DEEP, 800, "middle") + text(x, 106, label, 15, TEXT, 600, "middle")
+    body += text(440, 140, f"Last 12 months · updated {updated}", 12, DEEP, 400, "middle")
+    save("streak", 880, 160, "Contribution streak", body)
+
+    last = days[-31:]
+    top = max([c for _, c in last] + [1])
+    points = [(50 + i * 780 / max(1, len(last) - 1), 200 - c / top * 130) for i, (_, c) in enumerate(last)]
+    line = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+    body = text(30, 40, "Activity, last 31 days", 20, DEEP, 800)
+    for value, y in [(top, 70), (0, 200)]:
+        body += f'<path d="M50 {y}H830" stroke="{LIGHT}"/>' + text(38, y + 4, value, 12, DEEP, 400, "end")
+    body += f'<polygon points="50,200 {line} {points[-1][0]:.1f},200" fill="{LIGHT}" opacity=".8"/>'
+    body += f'<polyline class="draw" pathLength="1" points="{line}" fill="none" stroke="{DEEP}" stroke-width="2.5" stroke-linejoin="round"/>'
+    body += "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" fill="#F0A9C9"/>' for x, y in points)
+    body += text(50, 230, last[0][0], 12) + text(830, 230, last[-1][0], 12, TEXT, 400, "end")
+    save("activity", 880, 260, "Contribution activity for the last 31 days", body)
+
+    top = max([c for _, c in days] + [1])
+    body = text(30, 38, "Contribution Calendar", 20, DEEP, 800)
+    for col, week in enumerate(weeks[-53:]):
+        for day in week:
+            row = dt.date.fromisoformat(day["date"]).isoweekday() % 7
+            count = day["contributionCount"]
+            level = 0 if not count else min(4, 1 + int(count / top * 3.999))
+            body += rect(30 + col * 15.5, 56 + row * 15.5, 12.5, 12.5, SHADES[level], 3)
+    body += text(30, 180, f"{calendar['totalContributions']} contributions in the last 12 months", 12, DEEP)
+    body += text(850, 180, "darker = more", 12, DEEP, 400, "end")
+    save("calendar", 880, 190, "GitHub contribution calendar", body)
+
+
+if __name__ == "__main__":
+    render(*fetch())

@@ -1,15 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="160" viewBox="0 0 880 160" role="img" aria-label="Contribution streak" font-family="'Times New Roman', Times, serif"><title>Contribution streak</title><rect x="1" y="1" width="878" height="158" rx="24" fill="#FBF8FF" stroke="#DCCDF6" stroke-width="1.5"/><style>
-.draw{stroke-dasharray:1;animation:draw 7s ease-in-out infinite}
-.grow{animation:breathe 4s ease-in-out infinite}
-.row{animation:nudge 6s ease-in-out infinite}
-.num{animation:float 4s ease-in-out infinite}
-.dot{animation:pulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-.cell{animation:wave 5s ease-in-out infinite}
-@keyframes draw{0%{stroke-dashoffset:1}35%,100%{stroke-dashoffset:0}}
-@keyframes breathe{50%{opacity:.55}}
-@keyframes nudge{8%{transform:translateX(5px)}16%{transform:none}}
-@keyframes float{50%{transform:translateY(-6px)}}
-@keyframes pulse{50%{transform:scale(1.7)}}
-@keyframes wave{8%{opacity:.35}16%{opacity:1}}
-
-</style><text class="num" style="animation-delay:0.34s" x="150" y="76" font-size="40" font-weight="800" fill="#6841A5" text-anchor="middle">160</text><text x="150" y="106" font-size="15" font-weight="600" fill="#30204F" text-anchor="middle">Contributions</text><text class="num" style="animation-delay:1.00s" x="440" y="76" font-size="40" font-weight="800" fill="#6841A5" text-anchor="middle">5</text><text x="440" y="106" font-size="15" font-weight="600" fill="#30204F" text-anchor="middle">Current streak (days)</text><text class="num" style="animation-delay:1.66s" x="730" y="76" font-size="40" font-weight="800" fill="#6841A5" text-anchor="middle">25</text><text x="730" y="106" font-size="15" font-weight="600" fill="#30204F" text-anchor="middle">Longest streak (days)</text><text x="440" y="140" font-size="12" font-weight="400" fill="#6841A5" text-anchor="middle">Last 12 months · updated 28 Dec 2026</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="150" viewBox="0 0 880 150" role="img" aria-label="Contribution streak" font-family="'Times New Roman', Times, serif"><title>Contribution streak</title><rect x="1" y="1" width="878" height="148" rx="24" fill="#FBF8FF" stroke="#DCCDF6" stroke-width="1.5"/><style>
+.shine{stroke-dasharray:.08 1.08;animation:shine 6s linear infinite}
+.grow{animation:grow 1.4s ease-out both;transform-box:fill-box;transform-origin:left}
+.now{animation:now 2.8s ease-in-out infinite}
+.glow{animation:glow 8s ease-in-out infinite}
+@keyframes shine{from{stroke-dashoffset:.08}to{stroke-dashoffset:-1}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes now{50%{opacity:.35}}
+@keyframes glow{6%{opacity:.45}12%{opacity:1}}
+</style><path d="M293 30V120M587 30V120" stroke="#E9DDFC"/><text x="147" y="68" font-size="36" font-weight="700" fill="#6841A5" text-anchor="middle">162</text><text x="147" y="96" font-size="14" font-weight="400" fill="#30204F" text-anchor="middle">Contributions</text><text x="440" y="68" font-size="36" font-weight="700" fill="#6841A5" text-anchor="middle">5</text><text x="440" y="96" font-size="14" font-weight="400" fill="#30204F" text-anchor="middle">Current streak (days)</text><text x="733" y="68" font-size="36" font-weight="700" fill="#6841A5" text-anchor="middle">25</text><text x="733" y="96" font-size="14" font-weight="400" fill="#30204F" text-anchor="middle">Longest streak (days)</text><text x="440" y="136" font-size="12" font-weight="400" fill="#6841A5" text-anchor="middle">Last 12 months · updated 28 Dec 2026</text></svg>

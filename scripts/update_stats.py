@@ -17,11 +17,30 @@ TEXT, DEEP, LAV, LIGHT, BG = "#30204F", "#6841A5", "#B99AE8", "#E9DDFC", "#FBF8F
 SHADES = ["#EEE7FA", "#D9C8F5", "#B99AE8", "#9269CF", "#6841A5"]
 BARS = ["#6841A5", "#B99AE8", "#F0A9C9", "#8FCDB0", "#A9CBF2"]
 
-MOTION = ("<style>.draw{stroke-dasharray:1;animation:draw 2.5s ease-out both}"
-          ".grow{animation:grow 1.6s ease-out both;transform-box:fill-box;transform-origin:left}"
-          "@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}"
-          "@keyframes grow{from{transform:scaleX(0)}}"
-          "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
+# Looping effects, so they are visible whenever the card scrolls into view.
+# Nothing starts hidden: a viewer without animation still sees every value.
+MOTION = """<style>
+.draw{stroke-dasharray:1;animation:draw 7s ease-in-out infinite}
+.grow{animation:breathe 4s ease-in-out infinite}
+.row{animation:nudge 6s ease-in-out infinite}
+.num{animation:float 4s ease-in-out infinite}
+.dot{animation:pulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.cell{animation:wave 5s ease-in-out infinite}
+@keyframes draw{0%{stroke-dashoffset:1}35%,100%{stroke-dashoffset:0}}
+@keyframes breathe{50%{opacity:.55}}
+@keyframes nudge{8%{transform:translateX(5px)}16%{transform:none}}
+@keyframes float{50%{transform:translateY(-6px)}}
+@keyframes pulse{50%{transform:scale(1.7)}}
+@keyframes wave{8%{opacity:.35}16%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>"""
+
+
+def animated(element, name, delay):
+    """Give one SVG element an animation class and a staggered start."""
+    tag, rest = element.split(" ", 1)
+    return f'{tag} class="{name}" style="animation-delay:{delay:.2f}s" {rest}'
+
 
 QUERY = """
 query($login: String!, $cursor: String) {
@@ -123,7 +142,7 @@ def render(user, repos):
     ]
     for i, (label, value) in enumerate(rows):
         y = 74 + i * 26
-        body += text(24, y, label) + text(396, y, value, 15, DEEP, 700, "end")
+        body += animated(text(24, y, label), "row", i * 0.25) + animated(text(396, y, value, 15, DEEP, 700, "end"), "row", i * 0.25)
     save("overview", 420, 230, "GitHub statistics", body)
 
     sizes = {}
@@ -136,7 +155,7 @@ def render(user, repos):
     for i, (name, size) in enumerate(sorted(sizes.items(), key=lambda p: -p[1])[:5]):
         y, share = 68 + i * 32, size / total
         body += text(24, y, name, 14) + text(396, y, f"{share:.1%}", 13, DEEP, 700, "end")
-        body += rect(24, y + 6, 372, 8, LIGHT, 4) + rect(24, y + 6, max(8, round(372 * share)), 8, BARS[i], 4).replace("<rect", '<rect class="grow"')
+        body += rect(24, y + 6, 372, 8, LIGHT, 4) + animated(rect(24, y + 6, max(8, round(372 * share)), 8, BARS[i], 4), "grow", i * 0.4)
     if not total:
         body += text(24, 80, "No public code yet")
     save("languages", 420, 230, "Top languages by code size", body)
@@ -146,7 +165,7 @@ def render(user, repos):
     for x, value, label in [(150, calendar["totalContributions"], "Contributions"),
                             (440, current, "Current streak (days)"),
                             (730, longest, "Longest streak (days)")]:
-        body += text(x, 76, value, 40, DEEP, 800, "middle") + text(x, 106, label, 15, TEXT, 600, "middle")
+        body += animated(text(x, 76, value, 40, DEEP, 800, "middle"), "num", x / 440) + text(x, 106, label, 15, TEXT, 600, "middle")
     body += text(440, 140, f"Last 12 months · updated {updated}", 12, DEEP, 400, "middle")
     save("streak", 880, 160, "Contribution streak", body)
 
@@ -159,7 +178,7 @@ def render(user, repos):
         body += f'<path d="M50 {y}H830" stroke="{LIGHT}"/>' + text(38, y + 4, value, 12, DEEP, 400, "end")
     body += f'<polygon points="50,200 {line} {points[-1][0]:.1f},200" fill="{LIGHT}" opacity=".8"/>'
     body += f'<polyline class="draw" pathLength="1" points="{line}" fill="none" stroke="{DEEP}" stroke-width="2.5" stroke-linejoin="round"/>'
-    body += "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" fill="#F0A9C9"/>' for x, y in points)
+    body += "".join(animated(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" fill="#F0A9C9"/>', "dot", i * 0.08) for i, (x, y) in enumerate(points))
     body += text(50, 230, last[0][0], 12) + text(830, 230, last[-1][0], 12, TEXT, 400, "end")
     save("activity", 880, 260, "Contribution activity for the last 31 days", body)
 
@@ -170,7 +189,7 @@ def render(user, repos):
             row = dt.date.fromisoformat(day["date"]).isoweekday() % 7
             count = day["contributionCount"]
             level = 0 if not count else min(4, 1 + int(count / top * 3.999))
-            body += rect(30 + col * 15.5, 56 + row * 15.5, 12.5, 12.5, SHADES[level], 3)
+            body += animated(rect(30 + col * 15.5, 56 + row * 15.5, 12.5, 12.5, SHADES[level], 3), "cell", col * 0.06 + row * 0.03)
     body += text(30, 180, f"{calendar['totalContributions']} contributions in the last 12 months", 12, DEEP)
     body += text(850, 180, "darker = more", 12, DEEP, 400, "end")
     save("calendar", 880, 190, "GitHub contribution calendar", body)

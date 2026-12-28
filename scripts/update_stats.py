@@ -32,7 +32,7 @@ MOTION = """<style>
 @keyframes float{50%{transform:translateY(-6px)}}
 @keyframes pulse{50%{transform:scale(1.7)}}
 @keyframes wave{8%{opacity:.35}16%{opacity:1}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
 </style>"""
 
 
@@ -183,7 +183,7 @@ def render(user, repos):
     route = "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in points)
     body += ("<style>.ride{opacity:0;offset-rotate:0deg;animation:ride 9s linear infinite}"
              "@keyframes ride{0%{opacity:1;offset-distance:0%}95%{opacity:1;offset-distance:100%}100%{opacity:0;offset-distance:100%}}"
-             "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
+             "</style>")
     body += f'<g class="ride" style="offset-path:path(\'{route}\')">{heart(22, "#E0569A")}</g>'
     save("activity", 880, 260, "Contribution activity for the last 31 days", body)
 
@@ -215,7 +215,7 @@ def heart_calendar(weeks, top, total, active):
         "@keyframes beat{to{transform:scale(1.18)}}"
         "@keyframes love{0%{opacity:0;transform:scale(.3)}3%{opacity:1;transform:scale(1.7)}"
         "7%,55%{opacity:1;transform:scale(1)}65%,100%{opacity:0;transform:scale(1)}}"
-        "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
+        ""
         "</style>"
     )
     body = css + text(30, 38, "Contribution Calendar", 20, DEEP, 800)
